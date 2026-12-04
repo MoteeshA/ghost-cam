@@ -21,8 +21,8 @@
 function drawGhost(ctx, w, h) {
   // ── Randomise core parameters ─────────────
   var type    = Math.floor(Math.random() * 3);          // 0, 1 or 2
-  var size    = h * (0.15 + Math.random() * 0.20);      // 15–35 % of height
-  var opacity = 0.08 + Math.random() * 0.27;            // 0.08–0.35
+  var size    = h * (0.35 + Math.random() * 0.20);      // 35–55 % of height
+  var opacity = 0.55 + Math.random() * 0.20;            // 0.55–0.75
 
   // Keep the ghost mostly inside the frame (margin = half its size)
   var margin = size * 0.5;
@@ -30,7 +30,7 @@ function drawGhost(ctx, w, h) {
   var cy = margin + Math.random() * (h - margin * 2);   // centre y
 
   // ── Apply soft blur then draw ──────────────
-  var blurPx = 2 + Math.random() * 4;   // 2–6 px
+  var blurPx = 1 + Math.random() * 1.5; // 1–2.5 px
   var prevFilter = ctx.filter;
   ctx.filter = 'blur(' + blurPx.toFixed(1) + 'px)';
 

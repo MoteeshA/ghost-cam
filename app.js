@@ -236,7 +236,7 @@ function applyVintage(ctx, w, h) {
 function developPhoto(sourceCanvas) {
   var DEVELOP_MS  = 6000;  // total develop time
   var GHOST_START = 0.68;  // ghost begins fading in at 68 % through (~2 s before end)
-  var GHOST_MAX   = 0.90;  // composite alpha ceiling; ghost's own opacity keeps it subtle
+  var GHOST_MAX   = 1.0;   // composite alpha ceiling; ghost's own opacity keeps it subtle
 
   var canvas = document.getElementById('canvas-develop');
   var ctx    = canvas.getContext('2d');
