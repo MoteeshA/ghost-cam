@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Ghost Cam — a haunted instant-film web camera that reveals a ghost in every photo." />
+  <meta name="theme-color" content="#0b0a0f" />
+  <title>Ghost Cam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Caveat:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ───────────── Landing screen ───────────── -->
+  <section id="screen-landing" class="screen">
+    <h1 class="title flicker">GHOST CAM</h1>
+    <p class="tagline">Some photos develop more than you expect.</p>
+    <button id="btn-start" class="btn btn-primary">Turn on camera</button>
+  </section>
+
+  <!-- ───────────── Camera screen ───────────── -->
+  <section id="screen-camera" class="screen hidden">
+    <div class="camera-body">
+      <div class="camera-top-bar">
+        <span class="camera-brand">GHOST CAM</span>
+        <div class="camera-lens-ring"></div>
+      </div>
+      <div class="viewfinder">
+        <video id="video" autoplay playsinline muted></video>
+      </div>
+      <div class="camera-bottom-bar">
+        <button id="btn-shutter" class="shutter-btn" aria-label="Take photo">
+          <span class="shutter-inner"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── Error screen ───────────── -->
+  <section id="screen-error" class="screen hidden">
+    <div class="error-card">
+      <p class="error-icon">👻</p>
+      <h2 class="error-title">Camera not found</h2>
+      <p class="error-msg">We couldn't reach your camera. Make sure it's connected and that you've allowed access.</p>
+      <button id="btn-retry" class="btn btn-primary">Try again</button>
+    </div>
+  </section>
+
+  <!-- ───────────── Flash overlay (fixed, covers everything) ───────────── -->
+  <div id="flash-overlay" class="flash-overlay hidden"></div>
+
+  <!-- ───────────── Print area ───────────── -->
+  <section id="print-area" class="hidden">
+    <div id="print-frame" class="print-frame">
+      <canvas id="canvas-develop"></canvas>
+      <div id="print-caption" class="print-caption"></div>
+    </div>
+    <div class="print-actions">
+      <button id="btn-download" class="btn btn-secondary">Download photo</button>
+      <button id="btn-retake" class="btn btn-ghost">Take another</button>
+    </div>
+  </section>
+
+  <!-- ───────────── Gallery strip ───────────── -->
+  <section id="gallery-strip" class="gallery-strip">
+    <!-- Thumbnails inserted by JS -->
+  </section>
+
+  <script src="ghost.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
