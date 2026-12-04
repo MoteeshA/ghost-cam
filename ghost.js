@@ -21,21 +21,31 @@
 function drawGhost(ctx, w, h) {
   // ── Randomise core parameters ─────────────
   var type    = Math.floor(Math.random() * 3);          // 0, 1 or 2
-  var size    = h * (0.35 + Math.random() * 0.20);      // 35–55 % of height
-  var opacity = 0.55 + Math.random() * 0.20;            // 0.55–0.75
+  var size    = h * (0.45 + Math.random() * 0.20);      // 45–65 % of height
+  var opacity = 0.60 + Math.random() * 0.20;            // 0.60–0.80
 
-  // Keep the ghost mostly inside the frame (margin = half its size)
-  var margin = size * 0.5;
-  var cx = margin + Math.random() * (w - margin * 2);   // centre x
-  var cy = margin + Math.random() * (h - margin * 2);   // centre y
+  // Place the ghost in the left or right third, behind the subject,
+  // so it doesn't cover the person's face.
+  var leftSide = Math.random() < 0.5;
+  var cx = leftSide ? w * (0.14 + Math.random() * 0.10) : w * (0.76 + Math.random() * 0.10);
+  var cy = h * (0.38 + Math.random() * 0.14);
 
-  // ── Apply soft blur then draw ──────────────
-  var blurPx = 1 + Math.random() * 1.5; // 1–2.5 px
+  // ── Ectoplasm mist around the ghost ────────
+  ctx.save();
+  var mist = ctx.createRadialGradient(cx, cy, size * 0.1, cx, cy, size * 0.9);
+  mist.addColorStop(0, 'rgba(225, 235, 255, 0.28)');
+  mist.addColorStop(1, 'rgba(225, 235, 255, 0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  // ── Glow + light blur, then draw ───────────
   var prevFilter = ctx.filter;
-  ctx.filter = 'blur(' + blurPx.toFixed(1) + 'px)';
-
+  ctx.filter = 'blur(' + (0.8 + Math.random() * 1.2).toFixed(1) + 'px)';
   ctx.save();
   ctx.globalAlpha = opacity;
+  ctx.shadowColor = type === 1 ? 'rgba(0, 0, 0, 0.8)' : 'rgba(210, 225, 255, 0.95)';
+  ctx.shadowBlur  = size * 0.18;
 
   if (type === 0) {
     _drawSheetGhost(ctx, cx, cy, size);
