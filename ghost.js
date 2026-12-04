@@ -19,6 +19,74 @@
  * @param {number}                  h     Canvas height in px.
  */
 function drawGhost(ctx, w, h) {
+  // Spirit-photo "doppelganger": a glowing negative double of the
+  // person, built from the captured photo itself (app.js capturedCanvas).
+  var source = window.capturedCanvas;
+  if (source) {
+    _drawDoppelganger(ctx, w, h, source);
+    return;
+  }
+  _drawProceduralGhost(ctx, w, h);
+}
+
+/* ── Doppelganger ghost ──────────────────────
+   1. Draw the photo shifted sideways and slightly enlarged.
+   2. Convert to a high-contrast, cold-tinted NEGATIVE:
+      dark areas (hair, beard, eyes) become glowing white.
+   3. Fade it out toward the far edge so it seems to emerge
+      from the darkness beside the subject.
+   4. Stamp it again with offsets for a motion-trail echo.
+──────────────────────────────────────────── */
+function _drawDoppelganger(ctx, w, h, source) {
+  var dir   = Math.random() < 0.5 ? -1 : 1;
+  var shift = dir * w * (0.24 + Math.random() * 0.08);
+  var scale = 1.04 + Math.random() * 0.06;
+
+  var t  = document.createElement('canvas');
+  t.width = w; t.height = h;
+  var tc = t.getContext('2d');
+  tc.drawImage(source, shift - (w * (scale - 1)) / 2, -h * 0.04, w * scale, h * scale);
+
+  var img = tc.getImageData(0, 0, w, h);
+  var d   = img.data;
+  var cx  = w / 2 + shift;          // centre of the double
+  var reach = w * 0.42;
+  for (var y = 0; y < h; y++) {
+    var vfade = 1 - Math.pow(Math.abs(y / h - 0.45) / 0.65, 2);
+    for (var x = 0; x < w; x++) {
+      var i   = (y * w + x) * 4;
+      var lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      var v   = (255 - lum - 128) * 1.9 + 128;      // inverted + contrast
+      v = v < 0 ? 0 : (v > 255 ? 255 : v);
+      var hfade = 1 - Math.abs(x - cx) / reach;
+      if (hfade < 0) hfade = 0;
+      d[i]     = 205 + v * 0.18;                     // pale cold white-blue
+      d[i + 1] = 220 + v * 0.14;
+      d[i + 2] = 255;
+      d[i + 3] = Math.max(0, (v / 255) * hfade * vfade * 235);
+    }
+  }
+  tc.putImageData(img, 0, 0);
+
+  // Motion-trail echoes, then the main double on top
+  ctx.save();
+  ctx.globalAlpha = 0.22; ctx.drawImage(t, dir * w * 0.045, 0);
+  ctx.globalAlpha = 0.38; ctx.drawImage(t, dir * w * 0.022, 0);
+  ctx.globalAlpha = 0.85; ctx.drawImage(t, 0, 0);
+  ctx.restore();
+
+  // Cold mist around the double
+  ctx.save();
+  var mist = ctx.createRadialGradient(cx, h * 0.45, w * 0.05, cx, h * 0.45, w * 0.45);
+  mist.addColorStop(0, 'rgba(200, 220, 255, 0.22)');
+  mist.addColorStop(1, 'rgba(200, 220, 255, 0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
+function _drawProceduralGhost(ctx, w, h) {
+
   // ── Randomise core parameters ─────────────
   var type    = Math.floor(Math.random() * 3);          // 0, 1 or 2
   var size    = h * (0.45 + Math.random() * 0.20);      // 45–65 % of height
