@@ -38,48 +38,64 @@ function drawGhost(ctx, w, h) {
    4. Stamp it again with offsets for a motion-trail echo.
 ──────────────────────────────────────────── */
 function _drawDoppelganger(ctx, w, h, source) {
-  var dir   = Math.random() < 0.5 ? -1 : 1;
-  var shift = dir * w * (0.24 + Math.random() * 0.08);
-  var scale = 1.04 + Math.random() * 0.06;
-
+  // 1. Read the photo and find the person: the centroid of the darkest
+  //    pixels (hair, beard, eyes, clothing) is a good, cheap estimate.
   var t  = document.createElement('canvas');
   t.width = w; t.height = h;
   var tc = t.getContext('2d');
-  tc.drawImage(source, shift - (w * (scale - 1)) / 2, -h * 0.04, w * scale, h * scale);
+  tc.drawImage(source, 0, 0, w, h);
+  var src = tc.getImageData(0, 0, w, h).data;
+  var sx = 0, sy = 0, n = 0, step = 4;
+  for (var y = 0; y < h; y += step) {
+    for (var x = 0; x < w; x += step) {
+      var i = (y * w + x) * 4;
+      var l = 0.3 * src[i] + 0.59 * src[i + 1] + 0.11 * src[i + 2];
+      if (l < 70) { sx += x; sy += y; n++; }
+    }
+  }
+  var px = n ? sx / n : w / 2;
+  var py = n ? sy / n : h * 0.45;
 
+  // 2. Put the double on the emptier side of the frame.
+  var dir   = px < w / 2 ? 1 : -1;
+  var shift = dir * Math.max(w * 0.30, Math.min(w * 0.42, Math.abs(w / 2 - px) + w * 0.22));
+  var gx = px + shift;              // where the double's centre lands
+
+  // 3. Pale, cold, translucent copy of the photo, shifted over.
+  tc.clearRect(0, 0, w, h);
+  tc.drawImage(source, shift, -h * 0.02, w, h);
   var img = tc.getImageData(0, 0, w, h);
   var d   = img.data;
-  var cx  = w / 2 + shift;          // centre of the double
-  var reach = w * 0.42;
-  for (var y = 0; y < h; y++) {
-    var vfade = 1 - Math.pow(Math.abs(y / h - 0.45) / 0.65, 2);
-    for (var x = 0; x < w; x++) {
-      var i   = (y * w + x) * 4;
-      var lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-      var v   = (255 - lum - 128) * 1.9 + 128;      // inverted + contrast
-      v = v < 0 ? 0 : (v > 255 ? 255 : v);
-      var hfade = 1 - Math.abs(x - cx) / reach;
-      if (hfade < 0) hfade = 0;
-      d[i]     = 205 + v * 0.18;                     // pale cold white-blue
-      d[i + 1] = 220 + v * 0.14;
-      d[i + 2] = 255;
-      d[i + 3] = Math.max(0, (v / 255) * hfade * vfade * 235);
+  var rx = w * 0.30, ry = h * 0.62;
+  for (var y2 = 0; y2 < h; y2++) {
+    for (var x2 = 0; x2 < w; x2++) {
+      var k = (y2 * w + x2) * 4;
+      if (d[k + 3] === 0) continue;                 // outside the shifted copy
+      var dx = (x2 - gx) / rx, dy = (y2 - (py + h * 0.08)) / ry;
+      var m = 1 - (dx * dx + dy * dy);              // soft oval mask
+      if (m <= 0) { d[k + 3] = 0; continue; }
+      var lum = 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2];
+      var v = lum * 0.55 + 115;                     // lifted, low-contrast
+      d[k]     = v * 0.86;
+      d[k + 1] = v * 0.95;
+      d[k + 2] = Math.min(255, v * 1.12);           // cold blue-white
+      d[k + 3] = Math.min(1, m * 1.6) * 150;        // translucent
     }
   }
   tc.putImageData(img, 0, 0);
 
-  // Motion-trail echoes, then the main double on top
+  // 4. Echo trails, then the double itself.
   ctx.save();
-  ctx.globalAlpha = 0.22; ctx.drawImage(t, dir * w * 0.045, 0);
-  ctx.globalAlpha = 0.38; ctx.drawImage(t, dir * w * 0.022, 0);
-  ctx.globalAlpha = 0.85; ctx.drawImage(t, 0, 0);
+  ctx.globalAlpha = 0.25; ctx.drawImage(t, dir * w * 0.05, 0);
+  ctx.globalAlpha = 0.45; ctx.drawImage(t, dir * w * 0.025, 0);
+  ctx.globalAlpha = 1.0;  ctx.drawImage(t, 0, 0);
   ctx.restore();
 
-  // Cold mist around the double
+  // 5. Cold mist around it.
   ctx.save();
-  var mist = ctx.createRadialGradient(cx, h * 0.45, w * 0.05, cx, h * 0.45, w * 0.45);
-  mist.addColorStop(0, 'rgba(200, 220, 255, 0.22)');
-  mist.addColorStop(1, 'rgba(200, 220, 255, 0)');
+  var mist = ctx.createRadialGradient(gx, py, w * 0.04, gx, py, w * 0.36);
+  mist.addColorStop(0, 'rgba(205, 225, 255, 0.30)');
+  mist.addColorStop(1, 'rgba(205, 225, 255, 0)');
   ctx.fillStyle = mist;
   ctx.fillRect(0, 0, w, h);
   ctx.restore();
